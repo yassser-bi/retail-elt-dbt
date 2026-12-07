@@ -1,0 +1,17 @@
+# Local Airflow for development: `docker compose up`, then open http://localhost:8080
+# (the admin password is printed in the container logs on first start).
+services:
+  airflow:
+    image: apache/airflow:2.10.3-python3.11
+    command: standalone
+    ports:
+      - "8080:8080"
+    env_file:
+      - ../.env
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: "Europe/Berlin"
+      _PIP_ADDITIONAL_REQUIREMENTS: "dbt-snowflake>=1.9 snowflake-connector-python>=3.10"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ..:/opt/airflow/project

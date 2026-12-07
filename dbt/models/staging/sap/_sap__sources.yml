@@ -1,0 +1,48 @@
+version: 2
+
+sources:
+  - name: sap
+    description: SAP ERP exports, loaded as text by ingestion/loader.py. Append-only; one row per record per file.
+    schema: RAW
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 24, period: hour}
+        error_after: {count: 48, period: hour}
+    tables:
+      - name: sap_sales_orders
+        identifier: SAP_SALES_ORDERS
+        description: Sales order items (SAP VBAK/VBAP extract). Delta export - new and changed items.
+        columns:
+          - name: vbeln
+            description: Sales document number.
+            tests: [not_null]
+          - name: posnr
+            description: Item number within the sales document.
+            tests: [not_null]
+      - name: sap_customers
+        identifier: SAP_CUSTOMERS
+        description: Customer master data (SAP KNA1 extract). Full load on day 1, then changed customers only.
+      - name: sap_materials
+        identifier: SAP_MATERIALS
+        description: Material master data (SAP MARA/MAKT extract).
+
+  - name: shop
+    description: Online shop orders, one JSON document per order version.
+    schema: RAW
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 24, period: hour}
+    tables:
+      - name: shop_orders
+        identifier: SHOP_ORDERS
+        description: Raw order documents in a VARIANT column. An order appears again each time it is updated.
+
+  - name: ingestion
+    description: Bookkeeping written by the loader.
+    schema: RAW
+    tables:
+      - name: load_audit
+        identifier: LOAD_AUDIT
+        description: One row per loaded file with its SHA-256 content hash, target table and row count.

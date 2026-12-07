@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Lint
+        run: ruff check . && ruff format --check .
+      - name: Unit tests (generator + loader logic)
+        run: pytest -q
+
+  dbt:
+    runs-on: ubuntu-latest
+    env:
+      # dbt parse does not connect; placeholder values are enough to validate the project.
+      SNOWFLAKE_ACCOUNT: ci
+      SNOWFLAKE_USER: ci
+      SNOWFLAKE_PASSWORD: ci
+      DBT_PROFILES_DIR: .
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r ../requirements.txt
+      - name: Validate dbt project (models, tests, sources, docs)
+        run: dbt parse
+      # With Snowflake credentials stored as repository secrets, the next step runs
+      # every model and test against a CI schema:
+      # - run: dbt build --target dev

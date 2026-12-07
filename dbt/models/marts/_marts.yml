@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: fct_order_lines
+    description: >
+      One row per order line from SAP and the online shop. Grain: order_line_id.
+      Built incrementally with MERGE, so first loads, changes and resent files never
+      create duplicates. Source lineage is kept in _source_file and _loaded_at.
+    columns:
+      - name: order_line_id
+        description: "Channel prefix + business key (ERP-<VBELN>-<POSNR> or SHOP-<order>-<line>)."
+        tests: [unique, not_null]
+      - name: channel
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['ERP', 'ONLINE_SHOP']
+      - name: order_date
+        tests: [not_null]
+      - name: customer_id
+        description: SAP customer number for ERP lines; hashed e-mail (WEB-...) for shop guests.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_id
+              config:
+                where: "channel = 'ERP'"
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: net_amount
+        description: Net value excluding VAT, in currency.
+        tests: [not_null]
+      - name: _source_file
+        description: File in the landing stage this row was last loaded from.
+
+  - name: dim_customer
+    description: SAP customers with history (SCD type 2). Filter is_current = true for the current address.
+    columns:
+      - name: customer_version_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests: [not_null]
+
+  - name: dim_product
+    description: Products from SAP material master. The shop SKU equals the SAP material number.
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+
+  - name: fct_daily_revenue_by_channel
+    description: Daily orders, units and net revenue per channel, with running total and share of the day.
+    columns:
+      - name: order_date
+        tests: [not_null]
+      - name: net_revenue
+        tests: [not_null]

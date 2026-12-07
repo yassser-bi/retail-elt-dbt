@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: stg_sap__sales_orders
+    description: >
+      Typed SAP sales order items, deduplicated to the latest version of each item
+      (latest change date, then latest load). Dates parsed from YYYYMMDD, amounts from
+      German number format.
+    columns:
+      - name: order_line_id
+        description: Business key, sales document number + item number.
+        tests: [unique, not_null]
+      - name: order_date
+        description: Date the order item was created in SAP (ERDAT).
+        tests: [not_null]
+      - name: changed_date
+        description: Date of the last change in SAP (AEDAT); null if never changed.
+      - name: quantity
+        description: Ordered quantity (KWMENG).
+        tests: [not_null]
+      - name: net_amount
+        description: Net value of the item in document currency (NETWR).
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['EUR']
+      - name: _source_file
+        description: Staged file the winning row came from.
+
+  - name: stg_sap__customers
+    description: Latest master data per SAP customer.
+    columns:
+      - name: customer_id
+        description: SAP customer number (KUNNR), kept with leading zeros.
+        tests: [unique, not_null]
+
+  - name: stg_sap__materials
+    description: Latest master data per SAP material.
+    columns:
+      - name: product_id
+        description: SAP material number (MATNR); the online shop uses the same value as SKU.
+        tests: [unique, not_null]

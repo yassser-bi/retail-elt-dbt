@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: stg_shop__order_lines
+    description: >
+      One row per line of the latest version of each online shop order. Earlier versions
+      of an updated order and resent files are dropped before the lines are flattened.
+    columns:
+      - name: order_line_id
+        tests: [unique, not_null]
+      - name: shop_order_id
+        tests: [not_null]
+      - name: quantity
+        tests: [not_null]
+      - name: unit_price_net
+        description: Unit price excluding VAT, EUR.
+        tests: [not_null]
